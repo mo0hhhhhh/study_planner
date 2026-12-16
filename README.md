@@ -1,0 +1,10 @@
+# Study Planner
+
+* **Group:** 31
+* **Seat Numbers:**
+  * 26812/2024
+  * 27592/2024
+  * 27098/2024
+
+## Phase 1 Screenshot
+![Phase 1 Screenshot](screenshots/phase1.png)
