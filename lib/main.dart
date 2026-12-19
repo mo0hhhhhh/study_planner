@@ -14,14 +14,50 @@ class StudyPlannerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return const MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: PhaseOneScreen(),
+      home: StudyPlannerScreen(),
     );
   }
 }
 
-// STATIC: Static screen for Phase 1
-class PhaseOneScreen extends StatelessWidget {
-  const PhaseOneScreen({super.key});
+class StudyPlannerScreen extends StatefulWidget {
+  const StudyPlannerScreen({super.key});
+
+  @override
+  State<StudyPlannerScreen> createState() => _StudyPlannerScreenState();
+}
+
+class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
+  // LOGIC: Goals list
+  final List _goals = [
+    {'subject': 'Mobile Application Development', 'hours': 2, 'done': false},
+    {'subject': 'Database Systems', 'hours': 3, 'done': false},
+    {'subject': 'Weekly Revision', 'hours': 1, 'done': false},
+  ];
+
+  // LOGIC: Add sample goal
+  void _addSampleGoal() {
+    setState(() {
+      _goals.add({
+        'subject': 'New Goal ${_goals.length + 1}',
+        'hours': 2,
+        'done': false,
+      });
+    });
+  }
+
+  // LOGIC: Toggle done state
+  void _toggleGoal(int index) {
+    setState(() {
+      _goals[index]['done'] = !(_goals[index]['done'] as bool);
+    });
+  }
+
+  // LOGIC: Delete goal
+  void _deleteGoal(int index) {
+    setState(() {
+      _goals.removeAt(index);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,41 +66,59 @@ class PhaseOneScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('My Study Planner'),
       ),
-      // STATIC: Heading and hard-coded goal cards
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            Text(
+          children: [
+            // STATIC: Section heading
+            const Text(
               'Study Goals',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
-            SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                title: Text('Mobile Application Development'),
-                subtitle: Text('2 hours'),
-              ),
-            ),
-            Card(
-              child: ListTile(
-                title: Text('Database Systems'),
-                subtitle: Text('3 hours'),
-              ),
-            ),
-            Card(
-              child: ListTile(
-                title: Text('Weekly Revision'),
-                subtitle: Text('1 hour'),
+            const SizedBox(height: 12),
+            Expanded(
+              child: ListView.builder(
+                itemCount: _goals.length,
+                itemBuilder: (context, index) {
+                  final goal = _goals[index];
+                  final isDone = goal['done'] as bool;
+
+                  return Card(
+                    child: ListTile(
+                      // CONNECTION: Toggle goal done status
+                      leading: Checkbox(
+                        value: isDone,
+                        onChanged: (_) => _toggleGoal(index),
+                      ),
+                      onTap: () => _toggleGoal(index),
+                      title: Text(
+                        goal['subject'] as String,
+                        style: TextStyle(
+                          decoration: isDone
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                          decorationColor: Colors.black,
+                          decorationThickness: 2,
+                        ),
+                      ),
+                      subtitle: Text('${goal['hours']} hours'),
+                      // CONNECTION: Delete goal
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete),
+                        onPressed: () => _deleteGoal(index),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ],
         ),
       ),
-      // STATIC: Floating action button with no logic yet
+      // CONNECTION: FAB to add sample goal
       floatingActionButton: FloatingActionButton(
-        onPressed: null,
+        onPressed: _addSampleGoal,
         child: const Icon(Icons.add),
       ),
     );
