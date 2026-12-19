@@ -13,3 +13,11 @@
 ### Phase 2 Screenshots
 ![Phase 2 Before](screenshots/phase_2_before.png)
 ![Phase 2 After](screenshots/phase_2_after.png)
+## Phase 3 — Statistics & Cards
+- Added a top three-card summary row (`_StatCard`) inside `Row` + `Expanded` for **Total hours**, **Completed goals**, and **Remaining goals**.
+- Computed statistics using `fold()` and `where()` getters, updating dynamically on add, toggle, and delete.
+- Added an empty-state view when `_goals` is empty.
+### Screenshots
+![Phase 3 Before](screenshots/phase_3_before.png)
+![Phase 3 Added](screenshots/phase_3_added.png)
+![Phase 3 Empty](screenshots/phase_3_empty.png)
