@@ -43,17 +43,6 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
 
   int get _remainingGoals => _goals.length - _completedGoals;
 
-  // LOGIC: Add sample goal
-  void _addSampleGoal() {
-    setState(() {
-      _goals.add({
-        'subject': 'New Goal ${_goals.length + 1}',
-        'hours': 2,
-        'done': false,
-      });
-    });
-  }
-
   // LOGIC: Toggle done state
   void _toggleGoal(int index) {
     setState(() {
@@ -65,6 +54,22 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
   void _deleteGoal(int index) {
     setState(() {
       _goals.removeAt(index);
+    });
+  }
+
+  // LOGIC: Open AddGoalScreen and wait for returned goal
+  Future<void> _openAddGoalScreen() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AddGoalScreen()),
+    );
+
+    if (result == null || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _goals.add(result);
     });
   }
 
@@ -158,9 +163,9 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
           ],
         ),
       ),
-      // CONNECTION: FAB to add sample goal
+      // CONNECTION: Open AddGoalScreen via Navigator.push
       floatingActionButton: FloatingActionButton(
-        onPressed: _addSampleGoal,
+        onPressed: _openAddGoalScreen,
         child: const Icon(Icons.add),
       ),
     );
@@ -193,6 +198,103 @@ class _StatCard extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// STATIC: Second screen to add a new goal
+class AddGoalScreen extends StatefulWidget {
+  const AddGoalScreen({super.key});
+
+  @override
+  State<AddGoalScreen> createState() => _AddGoalScreenState();
+}
+
+class _AddGoalScreenState extends State<AddGoalScreen> {
+  // LOGIC: Controllers and validation error state
+  final TextEditingController _subjectController = TextEditingController();
+  final TextEditingController _hoursController = TextEditingController();
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _subjectController.dispose();
+    _hoursController.dispose();
+    super.dispose();
+  }
+
+  // LOGIC: Validate inputs and return goal map via Navigator.pop
+  void _saveGoal() {
+    final subject = _subjectController.text.trim();
+    final hours = int.tryParse(_hoursController.text.trim());
+
+    if (subject.isEmpty) {
+      setState(() {
+        _errorMessage = 'Please enter a subject name.';
+      });
+      return;
+    }
+
+    if (hours == null || hours <= 0) {
+      setState(() {
+        _errorMessage = 'Hours must be a number greater than 0.';
+      });
+      return;
+    }
+
+    Navigator.pop(context, {
+      'subject': subject,
+      'hours': hours,
+      'done': false,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      // STATIC: App bar for AddGoalScreen
+      appBar: AppBar(
+        title: const Text('Add Goal'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // STATIC: Subject TextField
+            TextField(
+              controller: _subjectController,
+              decoration: const InputDecoration(
+                labelText: 'Subject',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            // STATIC: Hours TextField
+            TextField(
+              controller: _hoursController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Hours',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _errorMessage!,
+                style: const TextStyle(color: Colors.red),
+              ),
+            ],
+            const SizedBox(height: 16),
+            // CONNECTION: Save button returning new goal
+            ElevatedButton(
+              onPressed: _saveGoal,
+              child: const Text('Save'),
             ),
           ],
         ),
