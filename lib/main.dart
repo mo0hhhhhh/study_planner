@@ -1,12 +1,14 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'database_helper.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await DatabaseHelper.initDatabase();
   runApp(const StudyPlannerApp());
 }
 
-// STATIC: Root application widget
 class StudyPlannerApp extends StatelessWidget {
   const StudyPlannerApp({super.key});
 
@@ -27,14 +29,26 @@ class StudyPlannerScreen extends StatefulWidget {
 }
 
 class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
-  // LOGIC: Goals list
-  final List _goals = [
-    {'subject': 'Mobile Application Development', 'hours': 2, 'done': false},
-    {'subject': 'Database Systems', 'hours': 3, 'done': false},
-    {'subject': 'Weekly Revision', 'hours': 1, 'done': false},
-  ];
+  final List _goals = [];
 
-  // LOGIC: Computed statistics getters
+  @override
+  void initState() {
+    super.initState();
+    _loadGoals();
+  }
+
+  Future<void> _loadGoals() async {
+    final goals = await DatabaseHelper.getGoals();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _goals
+        ..clear()
+        ..addAll(goals);
+    });
+  }
+
   int get _totalHours =>
       _goals.fold(0, (sum, goal) => sum + (goal['hours'] as int));
 
@@ -43,21 +57,34 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
 
   int get _remainingGoals => _goals.length - _completedGoals;
 
-  // LOGIC: Toggle done state
-  void _toggleGoal(int index) {
+  Future<void> _toggleGoal(int index) async {
+    final goal = _goals[index];
+    final id = goal['id'] as int;
+    final newDone = !(goal['done'] as bool);
+
+    await DatabaseHelper.updateGoal(id, newDone);
+    if (!mounted) {
+      return;
+    }
+
     setState(() {
-      _goals[index]['done'] = !(_goals[index]['done'] as bool);
+      _goals[index]['done'] = newDone;
     });
   }
 
-  // LOGIC: Delete goal
-  void _deleteGoal(int index) {
+  Future<void> _deleteGoal(int index) async {
+    final id = _goals[index]['id'] as int;
+
+    await DatabaseHelper.deleteGoal(id);
+    if (!mounted) {
+      return;
+    }
+
     setState(() {
       _goals.removeAt(index);
     });
   }
 
-  // LOGIC: Open AddGoalScreen and wait for returned goal
   Future<void> _openAddGoalScreen() async {
     final result = await Navigator.push(
       context,
@@ -68,15 +95,24 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
       return;
     }
 
+    final id = await DatabaseHelper.insertGoal(result);
+    if (!mounted) {
+      return;
+    }
+
     setState(() {
-      _goals.add(result);
+      _goals.add({
+        'id': id,
+        'subject': result['subject'],
+        'hours': result['hours'],
+        'done': result['done'],
+      });
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // STATIC: Top app bar with title
       appBar: AppBar(
         title: const Text('My Study Planner'),
       ),
@@ -85,7 +121,6 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // STATIC: Summary statistics row
             Row(
               children: [
                 Expanded(
@@ -111,7 +146,6 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            // STATIC: Section heading
             const Text(
               'Study Goals',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
@@ -133,7 +167,6 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
 
                         return Card(
                           child: ListTile(
-                            // CONNECTION: Toggle goal done status
                             leading: Checkbox(
                               value: isDone,
                               onChanged: (_) => _toggleGoal(index),
@@ -150,7 +183,6 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                               ),
                             ),
                             subtitle: Text('${goal['hours']} hours'),
-                            // CONNECTION: Delete goal
                             trailing: IconButton(
                               icon: const Icon(Icons.delete),
                               onPressed: () => _deleteGoal(index),
@@ -163,7 +195,6 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
           ],
         ),
       ),
-      // CONNECTION: Open AddGoalScreen via Navigator.push
       floatingActionButton: FloatingActionButton(
         onPressed: _openAddGoalScreen,
         child: const Icon(Icons.add),
@@ -172,7 +203,6 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
   }
 }
 
-// STATIC: Reusable summary card widget
 class _StatCard extends StatelessWidget {
   final String label;
   final String value;
@@ -206,7 +236,6 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-// STATIC: Second screen to add a new goal
 class AddGoalScreen extends StatefulWidget {
   const AddGoalScreen({super.key});
 
@@ -215,7 +244,6 @@ class AddGoalScreen extends StatefulWidget {
 }
 
 class _AddGoalScreenState extends State<AddGoalScreen> {
-  // LOGIC: Controllers and validation error state
   final TextEditingController _subjectController = TextEditingController();
   final TextEditingController _hoursController = TextEditingController();
   String? _errorMessage;
@@ -227,7 +255,6 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
     super.dispose();
   }
 
-  // LOGIC: Validate inputs and return goal map via Navigator.pop
   void _saveGoal() {
     final subject = _subjectController.text.trim();
     final hours = int.tryParse(_hoursController.text.trim());
@@ -256,7 +283,6 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // STATIC: App bar for AddGoalScreen
       appBar: AppBar(
         title: const Text('Add Goal'),
       ),
@@ -265,7 +291,6 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // STATIC: Subject TextField
             TextField(
               controller: _subjectController,
               decoration: const InputDecoration(
@@ -274,7 +299,6 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            // STATIC: Hours TextField
             TextField(
               controller: _hoursController,
               keyboardType: TextInputType.number,
@@ -291,7 +315,6 @@ class _AddGoalScreenState extends State<AddGoalScreen> {
               ),
             ],
             const SizedBox(height: 16),
-            // CONNECTION: Save button returning new goal
             ElevatedButton(
               onPressed: _saveGoal,
               child: const Text('Save'),

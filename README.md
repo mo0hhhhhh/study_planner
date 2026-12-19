@@ -21,3 +21,10 @@
 ![Phase 3 Before](screenshots/phase_3_before.png)
 ![Phase 3 Added](screenshots/phase_3_added.png)
 ![Phase 3 Empty](screenshots/phase_3_empty.png)
+## Phase 5 — Database Persistence
+- Implemented local persistence with `sqflite` (`goals.db`, `goals` table: `id`, `subject`, `hours`, `done`) and `DatabaseHelper` (`initDatabase`, `insertGoal`, `getGoals`, `updateGoal`, `deleteGoal`).
+- Refactored `lib/main.dart` for async loading, database-backed CRUD operations, and state retention across restarts.
+### Screenshots
+![Phase 5 Goals Done](screenshots/phase_5_goals_done.png)
+![Phase 5 App Closed](screenshots/phase_5_app_closed.png)
+![Phase 5 After Restart](screenshots/phase_5_after_restart.png)
